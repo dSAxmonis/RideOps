@@ -4,13 +4,18 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AiAssistPanel } from "@/components/workspace/AiAssistPanel";
 
-function renderPanel() {
+function renderClosed() {
   const client = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>
       <AiAssistPanel ticketId="T-1" evidence={{ logs: "checked" }} note="" />
     </QueryClientProvider>,
   );
+}
+
+async function renderPanel() {
+  renderClosed();
+  await userEvent.click(screen.getByRole("button", { name: "Open AI Assistant" }));
 }
 
 function mockFetch(status: number, body: unknown) {
@@ -24,6 +29,30 @@ function mockFetch(status: number, body: unknown) {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("AiAssistPanel", () => {
+  it("stays closed behind a corner button until opened, and keeps its result when closed", async () => {
+    mockFetch(200, {
+      ticket_id: "T-1",
+      task: "handoff_note",
+      text: "Problem: roster not syncing.",
+      flags: [],
+      reply_kind: null,
+      verdict: "needs_info",
+      notice: "AI draft.",
+    });
+    renderClosed();
+    expect(screen.queryByRole("button", { name: "Check my proof" })).not.toBeInTheDocument();
+    const launcher = screen.getByRole("button", { name: "Open AI Assistant" });
+    expect(launcher).toHaveClass("fixed", "bottom-6", "left-6");
+    await userEvent.click(launcher);
+    expect(launcher).toHaveAttribute("aria-expanded", "true");
+    await userEvent.click(screen.getByRole("button", { name: "Write engineering note" }));
+    expect(await screen.findByDisplayValue("Problem: roster not syncing.")).toBeInTheDocument();
+    await userEvent.keyboard("{Escape}");
+    expect(screen.queryByRole("button", { name: "Copy draft" })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Open AI Assistant" }));
+    expect(screen.getByDisplayValue("Problem: roster not syncing.")).toBeInTheDocument();
+  });
+
   it("shows proof flags without changing anything else", async () => {
     const fetchMock = mockFetch(200, {
       ticket_id: "T-1",
@@ -34,7 +63,7 @@ describe("AiAssistPanel", () => {
       verdict: "ready_to_escalate",
       notice: "AI draft. It does not change the verdict.",
     });
-    renderPanel();
+    await renderPanel();
     await userEvent.click(screen.getByRole("button", { name: "Check my proof" }));
     expect(await screen.findByText("No log reference.")).toBeInTheDocument();
     const [url, init] = fetchMock.mock.calls[0]!;
@@ -52,7 +81,7 @@ describe("AiAssistPanel", () => {
       verdict: "needs_info",
       notice: "AI draft.",
     });
-    renderPanel();
+    await renderPanel();
     await userEvent.click(screen.getByRole("button", { name: "Draft client reply" }));
     expect(await screen.findByDisplayValue("Hello, please send the employee IDs.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Copy draft" })).toBeInTheDocument();
@@ -60,7 +89,7 @@ describe("AiAssistPanel", () => {
 
   it("says when AI is not set up", async () => {
     mockFetch(501, { detail: "AI assistant is not configured" });
-    renderPanel();
+    await renderPanel();
     await userEvent.click(screen.getByRole("button", { name: "Write engineering note" }));
     expect(await screen.findByText("AI assistant is not set up on this server.")).toBeInTheDocument();
   });
