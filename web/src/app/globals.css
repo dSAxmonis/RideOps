@@ -27,6 +27,13 @@
   --grid: #eeeef0;
   --hero-from: #8ba6f1;
   --hero-to: #3b66e4;
+  --teal-soft: #e4f6f3;
+  --teal-text: #1e7d72;
+  --purple: #7c5ce6;
+  --purple-soft: #f0ebff;
+  --purple-text: #5b3fc4;
+  --warning-soft: #fdf6dc;
+  --warning-text: #8a6a06;
 }
 
 :root[data-theme="dark"] {
@@ -52,6 +59,13 @@
   --grid: #2a2e37;
   --hero-from: #4a68c4;
   --hero-to: #263f94;
+  --teal-soft: #13302d;
+  --teal-text: #7fd9cd;
+  --purple: #a48cf5;
+  --purple-soft: #261f3d;
+  --purple-text: #c8b9fb;
+  --warning-soft: #322b14;
+  --warning-text: #f2d27a;
 }
 
 @theme inline {
@@ -71,6 +85,15 @@
   --color-serious-soft: var(--serious-soft);
   --color-serious-text: var(--serious-text);
   --color-teal: var(--teal);
+  --color-teal-soft: var(--teal-soft);
+  --color-teal-text: var(--teal-text);
+  --color-purple: var(--purple);
+  --color-purple-soft: var(--purple-soft);
+  --color-purple-text: var(--purple-text);
+  --color-warning-soft: var(--warning-soft);
+  --color-warning-text: var(--warning-text);
+  --color-hero-from: var(--hero-from);
+  --color-hero-to: var(--hero-to);
   --color-tint: var(--tint);
   --color-tint-text: var(--tint-text);
   --color-critical: var(--critical);
@@ -90,10 +113,13 @@ body {
   overflow-x: hidden;
 }
 
-.card {
-  background: var(--surface);
-  border-radius: 22px;
-  padding: 20px;
+/* In the components layer so Tailwind utilities (bg-*, p-*) can override it. */
+@layer components {
+  .card {
+    background: var(--surface);
+    border-radius: 22px;
+    padding: 20px;
+  }
 }
 
 .hero-card {
@@ -123,15 +149,17 @@ body {
   letter-spacing: -0.015em;
 }
 
-.icon-tile {
-  align-items: center;
-  background: var(--raised);
-  border-radius: 12px;
-  color: var(--ink);
-  display: inline-flex;
-  height: 40px;
-  justify-content: center;
-  width: 40px;
+@layer components {
+  .icon-tile {
+    align-items: center;
+    background: var(--raised);
+    border-radius: 12px;
+    color: var(--ink);
+    display: inline-flex;
+    height: 40px;
+    justify-content: center;
+    width: 40px;
+  }
 }
 
 .disclosure > summary {
@@ -141,6 +169,16 @@ body {
   font-weight: 600;
   justify-content: space-between;
   list-style: none;
+}
+
+.icon-tile-sm {
+  align-items: center;
+  border-radius: 10px;
+  display: inline-flex;
+  flex-shrink: 0;
+  height: 30px;
+  justify-content: center;
+  width: 30px;
 }
 
 .disclosure > summary::-webkit-details-marker {

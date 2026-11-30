@@ -6,7 +6,7 @@ import { useEffect, useMemo, useState } from "react";
 import { fetchTicket, runPrecheck, submitDecision } from "@/lib/api";
 import type { DecisionAction, DecisionRequest, Evidence, Ticket } from "@/lib/contract";
 import { formatDateTime, humanize, isP1, isTicketClosed, isValidProof, validEvidence } from "@/lib/domain";
-import { PriorityBadge } from "@/components/PriorityBadge";
+import { Icon } from "@/components/Icon";
 import { ErrorNotice, LoadingRows, QueryBoundary } from "@/components/QueryStates";
 import { AiAssistPanel } from "@/components/workspace/AiAssistPanel";
 import { DecisionBar } from "@/components/workspace/DecisionBar";
@@ -15,12 +15,6 @@ import { P1FastPath, PrecheckPanel } from "@/components/workspace/PrecheckPanel"
 const PROOF_DEBOUNCE_MS = 500;
 
 function TicketDetails({ ticket }: { ticket: Ticket }) {
-  const fields: [string, string][] = [
-    ["Client", ticket.client_name ?? "n/a"],
-    ["Category", ticket.category ?? "n/a"],
-    ["Status", humanize(ticket.status)],
-    ["Created", formatDateTime(ticket.created_at)],
-  ];
   const more: [string, string][] = [
     ["Client tier", ticket.client_tier ?? "n/a"],
     ["Channel", ticket.channel ?? "n/a"],
@@ -52,22 +46,68 @@ function TicketDetails({ ticket }: { ticket: Ticket }) {
       ))}
     </dl>
   );
+  const status = humanize(ticket.status);
   return (
-    <article className="card">
-      <div className="flex items-center gap-2">
-        <PriorityBadge priority={ticket.priority} />
-        <span className="font-mono text-[13px] text-ink-2">{ticket.ticket_id}</span>
+    <article className="card overflow-hidden p-0">
+      <div className="relative bg-linear-to-br from-hero-from to-hero-to px-5 pt-5 pb-6 text-white">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-16 -right-10 h-44 w-44 rounded-full bg-white/10"
+        />
+        <div className="relative flex items-center gap-2">
+          <span
+            className={`inline-block rounded-md px-2 py-0.5 text-xs font-semibold tabular-nums ${PRIORITY_ON_HERO[ticket.priority] ?? "bg-white/20 text-white"}`}
+          >
+            {ticket.priority}
+          </span>
+          <span className="font-mono text-[13px] text-white/80">{ticket.ticket_id}</span>
+        </div>
+        <h1 className="relative mt-3 text-2xl leading-tight font-medium tracking-tight break-words">
+          {ticket.description || "No description"}
+        </h1>
       </div>
-      <h1 className="mt-3 text-2xl leading-tight font-medium tracking-tight break-words">
-        {ticket.description || "No description"}
-      </h1>
-      <div className="mt-5 border-t border-line pt-4">{list(fields)}</div>
-      <details className="disclosure mt-4 border-t border-line pt-3">
-        <summary>More details</summary>
-        <div className="mt-3">{list(more)}</div>
-      </details>
+      <div className="px-5 pt-4 pb-5">
+        <dl className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-6 gap-y-2.5">
+          <dt className="text-ink-2">Client</dt>
+          <dd className="text-right font-medium break-words">{ticket.client_name ?? "n/a"}</dd>
+          <dt className="text-ink-2">Category</dt>
+          <dd className="text-right">
+            <span className="inline-block rounded-lg bg-purple-soft px-2.5 py-1 text-[13px] font-medium text-purple-text">
+              {ticket.category ?? "n/a"}
+            </span>
+          </dd>
+          <dt className="text-ink-2">Status</dt>
+          <dd className="text-right">
+            <span
+              className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[13px] font-medium ${statusTone(status)}`}
+            >
+              <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-current" />
+              {status}
+            </span>
+          </dd>
+          <dt className="text-ink-2">Created</dt>
+          <dd className="text-right tabular-nums">{formatDateTime(ticket.created_at)}</dd>
+        </dl>
+        <details className="disclosure mt-4 border-t border-line pt-3">
+          <summary>More details</summary>
+          <div className="mt-3">{list(more)}</div>
+        </details>
+      </div>
     </article>
   );
+}
+
+const PRIORITY_ON_HERO: Record<string, string> = {
+  P1: "bg-critical text-white",
+  P2: "bg-serious text-white",
+};
+
+function statusTone(status: string) {
+  const text = status.toLowerCase();
+  if (text.includes("closed") || text.includes("resolved")) return "bg-good-soft text-good";
+  if (text.includes("engineering")) return "bg-tint text-tint-text";
+  if (text.includes("reopen")) return "bg-critical-soft text-critical-text";
+  return "bg-serious-soft text-serious-text";
 }
 
 function CheckColumn({ ticket }: { ticket: Ticket }) {
@@ -128,8 +168,19 @@ function CheckColumn({ ticket }: { ticket: Ticket }) {
   const verdict = precheck.isError ? null : (precheck.data?.verdict ?? null);
   const noActionNeeded = recorded === null && (isTicketClosed(ticket.status) || ticket.escalated_to_eng);
   const actions = noActionNeeded ? (
-    <p role="status" className="card text-ink-2">
-      {ticket.escalated_to_eng ? "Already with engineering." : "This ticket is closed."} No action needed.
+    <p
+      role="status"
+      className={`card flex items-center gap-3 ${ticket.escalated_to_eng ? "bg-tint text-tint-text" : "bg-good-soft text-good"}`}
+    >
+      <span className="icon-tile-sm bg-surface/70">
+        <Icon name={ticket.escalated_to_eng ? "send" : "check"} />
+      </span>
+      <span>
+        <span className="font-medium">
+          {ticket.escalated_to_eng ? "Already with engineering." : "This ticket is closed."}
+        </span>{" "}
+        No action needed.
+      </span>
     </p>
   ) : (
     <DecisionBar
@@ -147,9 +198,14 @@ function CheckColumn({ ticket }: { ticket: Ticket }) {
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-2 px-1">
-        <h2 className="card-title">Pre-Escalation Check</h2>
-        <p className="text-[13px] text-ink-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+        <h2 className="card-title flex items-center gap-2">
+          <span aria-hidden="true" className="h-5 w-1.5 rounded-full bg-linear-to-b from-hero-from to-hero-to" />
+          Pre-Escalation Check
+        </h2>
+        <p
+          className={`rounded-full px-3 py-1 text-[12px] font-medium ${precheck.data?.mode === "enforce" ? "bg-serious-soft text-serious-text" : "bg-tint text-tint-text"}`}
+        >
           {precheck.data?.mode === "enforce"
             ? "Enforce: missing proof needs a logged reason. P1s are never gated."
             : "Monitor: advice is logged and nothing is gated."}
@@ -183,7 +239,14 @@ function CheckColumn({ ticket }: { ticket: Ticket }) {
       )}
 
       <details className="disclosure card">
-        <summary>Add a note (optional)</summary>
+        <summary>
+          <span className="flex items-center gap-2.5">
+            <span className="icon-tile-sm bg-warning-soft text-warning-text">
+              <Icon name="pencil" />
+            </span>
+            Add a note (optional)
+          </span>
+        </summary>
         <label htmlFor="precheck-note" className="sr-only">
           Note for the check (optional)
         </label>
@@ -193,7 +256,7 @@ function CheckColumn({ ticket }: { ticket: Ticket }) {
           maxLength={1000}
           value={note}
           onChange={(event) => setNote(event.target.value)}
-          className="mt-2 w-full rounded-xl border border-line bg-surface px-3 py-2"
+          className="mt-3 w-full rounded-xl border border-line bg-surface px-3 py-2"
         />
       </details>
 
