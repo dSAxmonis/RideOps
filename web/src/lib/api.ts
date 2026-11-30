@@ -1,5 +1,6 @@
 import type { z } from "zod";
 import {
+  assistResponseSchema,
   backlogActionResponseSchema,
   backtestSchema,
   burndownSchema,
@@ -10,6 +11,7 @@ import {
   ticketListSchema,
   ticketSchema,
   weeklyMetricsSchema,
+  type AssistRequest,
   type BacklogActionRequest,
   type DecisionRequest,
   type PrecheckRequest,
@@ -141,6 +143,11 @@ export const runPrecheck = (id: string, body: PrecheckRequest, signal?: AbortSig
 
 export const submitDecision = (id: string, body: DecisionRequest) =>
   request(`${ticketPath(id)}/decisions`, decisionResponseSchema, { method: "POST", body });
+
+export const isAssistOffError = (error: unknown) => error instanceof ApiError && error.status === 501;
+
+export const runAssist = (id: string, body: AssistRequest) =>
+  request(`${ticketPath(id)}/assist`, assistResponseSchema, { method: "POST", body });
 
 export const fetchWeekly = (signal?: AbortSignal) =>
   request("metrics/weekly", weeklyMetricsSchema, { signal });

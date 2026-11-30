@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from pydantic import Field, field_validator
+from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from app.domain.models import PrecheckMode
@@ -21,6 +21,10 @@ class Settings(BaseSettings):
     precheck_mode: PrecheckMode = Field(
         default=PrecheckMode.MONITOR, validation_alias="PRECHECK_MODE"
     )
+    # Optional AI assistant. With no key the assistant is switched off and nothing else changes.
+    groq_api_key: SecretStr | None = Field(default=None, validation_alias="GROQ_API_KEY")
+    groq_model: str = Field(default="llama-3.3-70b-versatile", validation_alias="GROQ_MODEL")
+    ai_timeout_seconds: float = Field(default=20.0, validation_alias="AI_TIMEOUT_SECONDS")
 
     @field_validator("database_url")
     @classmethod

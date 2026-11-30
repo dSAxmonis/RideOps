@@ -8,6 +8,7 @@ import type { DecisionAction, DecisionRequest, Evidence, Ticket } from "@/lib/co
 import { formatDateTime, humanize, isP1, isTicketClosed, isValidProof, validEvidence } from "@/lib/domain";
 import { PriorityBadge } from "@/components/PriorityBadge";
 import { ErrorNotice, LoadingRows, QueryBoundary } from "@/components/QueryStates";
+import { AiAssistPanel } from "@/components/workspace/AiAssistPanel";
 import { DecisionBar } from "@/components/workspace/DecisionBar";
 import { P1FastPath, PrecheckPanel } from "@/components/workspace/PrecheckPanel";
 
@@ -86,6 +87,16 @@ function CheckColumn({ ticket }: { ticket: Ticket }) {
 
   const evidence = useMemo(() => validEvidence(drafts), [drafts]);
   const evidenceKey = JSON.stringify(evidence);
+  // The AI proof check also reviews proof that is still too short for the basic rule.
+  const typedEvidence = useMemo(
+    () =>
+      Object.fromEntries(
+        Object.entries(drafts)
+          .map(([key, value]) => [key, value.trim().slice(0, 300)] as const)
+          .filter(([, value]) => value.length > 0),
+      ),
+    [drafts],
+  );
   useEffect(() => {
     const timer = setTimeout(() => setSentEvidence(JSON.parse(evidenceKey) as Evidence), PROOF_DEBOUNCE_MS);
     return () => clearTimeout(timer);
@@ -185,6 +196,8 @@ function CheckColumn({ ticket }: { ticket: Ticket }) {
           className="mt-2 w-full rounded-xl border border-line bg-surface px-3 py-2"
         />
       </details>
+
+      <AiAssistPanel ticketId={id} evidence={typedEvidence} note={note} />
 
       {fastPath ? null : actions}
     </div>

@@ -148,6 +148,7 @@ def make_client(data_path, access_code=ACCESS_CODE, mask_names=False, precheck_m
         PRECHECK_MODE=precheck_mode,
         RIDEOPS_DATA_PATH=str(data_path) if data_path else None,
         DATABASE_URL="sqlite://",
+        GROQ_API_KEY=None,
         _env_file=None,
     )
     return TestClient(create_app(settings))

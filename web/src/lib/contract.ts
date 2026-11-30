@@ -132,6 +132,31 @@ export interface DecisionRequest {
 
 export const decisionResponseSchema = z.looseObject({});
 
+export const ASSIST_TASKS = ["proof_check", "handoff_note", "client_reply"] as const;
+export type AssistTask = (typeof ASSIST_TASKS)[number];
+export const REPLY_KINDS = ["missing_info", "known_issue", "how_to", "config", "escalated"] as const;
+export type ReplyKind = (typeof REPLY_KINDS)[number];
+
+export interface AssistRequest {
+  task: AssistTask;
+  evidence: Evidence;
+  note?: string;
+  reply_kind?: ReplyKind;
+}
+
+export const assistResponseSchema = z.object({
+  ticket_id: z.string(),
+  task: z.enum(ASSIST_TASKS),
+  text: z.string(),
+  flags: z.array(
+    z.object({ key: z.string(), label: z.string(), looks_ok: z.boolean(), comment: z.string() }),
+  ),
+  reply_kind: z.enum(REPLY_KINDS).nullable(),
+  verdict: verdictSchema,
+  notice: z.string(),
+});
+export type AssistResponse = z.infer<typeof assistResponseSchema>;
+
 export const weekSchema = z.object({
   week_start: z.string(),
   partial: z.boolean(),

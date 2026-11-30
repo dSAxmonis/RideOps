@@ -90,6 +90,8 @@ Open <http://localhost:3000>.
 | API | `MASK_NAMES` | `true` replaces names with `Client NNN` and `Agent A`-`H` |
 | API | `WARM_REPORTS` | `true` starts computing the backtest at startup |
 | API | `PRECHECK_MODE` | `monitor` (default) or `enforce` |
+| API | `GROQ_API_KEY` | Optional. Turns on the AI Assistant (proof check, engineering note, client reply drafts). Unset means off |
+| API | `GROQ_MODEL` | Optional. Defaults to `llama-3.3-70b-versatile` |
 | Web | `API_BASE_URL` | API base URL, without `/api/v1` |
 | Web | `ACCESS_CODE` | Same value as the API; used only by the server proxy |
 
@@ -117,3 +119,12 @@ The suite has 111 backend tests and 61 web tests, including checks that future o
 - Proof is checked for length and character variety only, so plausible filler can still pass and needs sampling.
 - Masking is pseudonymous, not anonymous: labels follow sorted names and can be reversed with the source data.
 - The data is one 13-week snapshot. Engineering effort and queue time are not in it, so any hours saved are assumptions.
+
+## AI Assistant (optional)
+
+On the ticket page, the AI Assistant box can check whether typed proof really answers each checklist item, write the engineering handoff note, and draft a client reply (missing info, known issue update, how-to steps, config suggestion, or sent to engineering).
+
+- It only drafts and flags. It never changes the verdict, never gates an escalation and never sends anything.
+- The model sees category, priority, description, the agent's proof and note, the precheck result and playbook steps. It never sees client name, agent name or post-triage outcomes. Ticket text is passed as data, and the prompt tells the model not to follow instructions inside it.
+- With no `GROQ_API_KEY` the endpoint answers 501 and the box says AI is not set up. If the model fails, the endpoint answers 424 and the rest of the app keeps working.
+- Endpoint: `POST /api/v1/tickets/{id}/assist` with `task` = `proof_check`, `handoff_note` or `client_reply`.

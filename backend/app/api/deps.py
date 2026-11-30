@@ -8,6 +8,7 @@ from app.config import Settings
 from app.repositories.backlog import BacklogRepository
 from app.repositories.decisions import DecisionRepository
 from app.repositories.tickets import TicketRepository
+from app.services.ai_assist import GroqClient, LlmClient
 from app.services.backtest import run_backtest
 from app.services.ingest import load_tickets
 from app.services.masking import NameMasker
@@ -53,6 +54,13 @@ class AppState:
         self._backtest_lock = Lock()
         self._warm_lock = Lock()
         self._warm_thread: Thread | None = None
+        self.llm: LlmClient | None = None
+        if settings.groq_api_key is not None and settings.groq_api_key.get_secret_value():
+            self.llm = GroqClient(
+                settings.groq_api_key.get_secret_value(),
+                settings.groq_model,
+                settings.ai_timeout_seconds,
+            )
 
     @property
     def data(self) -> DataContext:

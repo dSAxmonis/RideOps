@@ -11,6 +11,9 @@ describe("resolveProxyTarget", () => {
     expect(resolveProxyTarget("POST", ["tickets", "T-1", "precheck"], none)?.path).toBe(
       "/tickets/T-1/precheck",
     );
+    expect(resolveProxyTarget("POST", ["tickets", "T-1", "assist"], none)?.path).toBe(
+      "/tickets/T-1/assist",
+    );
   });
 
   it("allows the burn-down endpoints", () => {
@@ -32,6 +35,7 @@ describe("resolveProxyTarget", () => {
     ["GET", ["tickets", ".."]],
     ["GET", ["tickets", "a%2Fb"]],
     ["GET", ["tickets", "T-1", "precheck"]],
+    ["GET", ["tickets", "T-1", "assist"]],
     ["POST", ["tickets"]],
     ["POST", ["tickets", "T-1", "delete"]],
     ["DELETE", ["tickets", "T-1"]],

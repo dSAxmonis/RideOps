@@ -13,6 +13,9 @@ from app.domain.models import (
     override_reason_required,
 )
 from app.domain.schemas import (
+    AssistFlag,
+    AssistRequest,
+    AssistResponse,
     ChecklistEntry,
     DecisionRequest,
     DecisionResponse,
@@ -24,6 +27,12 @@ from app.domain.schemas import (
     Ticket,
     TicketList,
     TicketSummary,
+)
+from app.services.ai_assist import (
+    AssistFailedError,
+    AssistTask,
+    ReplyKind,
+    run_assist,
 )
 from app.services.checklist import UnknownEvidenceKeyError, known_proofs
 from app.services.precheck import run_precheck
@@ -189,3 +198,52 @@ def record_decision(
         agent=state.data.scrub(body.agent),
     )
     return DecisionResponse.model_validate(row)
+
+
+@router.post("/{ticket_id}/assist", response_model=AssistResponse)
+def assist(
+    ticket_id: str,
+    body: AssistRequest,
+    state: AppState = Depends(get_state),
+) -> AssistResponse:
+    """Optional AI drafts and flags. Advisory only: nothing here changes the verdict.
+
+    Uses 501 (not configured) and 424 (model failed) so the web proxy does not treat
+    them as a sleeping server.
+    """
+    if state.llm is None:
+        raise HTTPException(status.HTTP_501_NOT_IMPLEMENTED, "AI assistant is not configured")
+    ticket = _find(state, ticket_id)
+    view = TriageView.from_ticket(ticket)
+    note = state.data.scrub(body.note)
+    try:
+        result = run_precheck(
+            view,
+            state.data.scrub_evidence(body.evidence) or {},
+            state.data.knowledge,
+            mode=state.settings.precheck_mode,
+        )
+    except UnknownEvidenceKeyError as exc:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(exc)) from exc
+    try:
+        answer = run_assist(
+            state.llm,
+            AssistTask(body.task),
+            view,
+            result,
+            note=note,
+            reply_kind=ReplyKind(body.reply_kind) if body.reply_kind else None,
+        )
+    except AssistFailedError as exc:
+        raise HTTPException(status.HTTP_424_FAILED_DEPENDENCY, str(exc)) from exc
+    return AssistResponse(
+        ticket_id=ticket.ticket_id,
+        task=answer.task.value,
+        text=answer.text,
+        flags=[
+            AssistFlag(**{f: getattr(flag, f) for f in AssistFlag.model_fields})
+            for flag in answer.flags
+        ],
+        reply_kind=answer.reply_kind.value if answer.reply_kind else None,
+        verdict=result.verdict,
+    )

@@ -50,7 +50,7 @@ export function resolveProxyTarget(
     segments.length === 3 &&
     second &&
     TICKET_ID.test(second) &&
-    (third === "precheck" || third === "decisions")
+    (third === "precheck" || third === "decisions" || third === "assist")
   ) {
     return { path: `/tickets/${second}/${third}`, query: "" };
   }

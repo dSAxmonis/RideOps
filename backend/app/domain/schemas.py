@@ -195,3 +195,31 @@ class LiveMetrics(BaseModel):
 
 class HealthResponse(BaseModel):
     status: Literal["ok"] = "ok"
+
+
+class AssistRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    task: Literal["proof_check", "handoff_note", "client_reply"]
+    evidence: dict[str, ProofText] | None = None
+    note: LongText | None = None
+    reply_kind: Literal["missing_info", "known_issue", "how_to", "config", "escalated"] | None = (
+        None
+    )
+
+
+class AssistFlag(BaseModel):
+    key: str
+    label: str
+    looks_ok: bool
+    comment: str
+
+
+class AssistResponse(BaseModel):
+    ticket_id: str
+    task: str
+    text: str
+    flags: list[AssistFlag]
+    reply_kind: str | None
+    verdict: Verdict
+    notice: str = "AI draft. It does not change the verdict. Read and edit before you use it."
